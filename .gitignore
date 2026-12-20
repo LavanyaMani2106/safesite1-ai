@@ -1,0 +1,26 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Node.js
+node_modules/
+dist/
+
+# Local database and evidence
+violations.db
+evidence/
+*.sqlite
+*.sqlite3
+
+# Application backups
+app.py.before*.bak
+
+# Generated model training outputs
+runs/
+
+# Local test data
+body.json
+violations_output.json

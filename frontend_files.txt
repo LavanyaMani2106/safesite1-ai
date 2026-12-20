@@ -1,0 +1,848 @@
+﻿===== pages\Login\Login.tsx =====
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { HardHat, Lock, Mail, AlertCircle, ArrowRight, ShieldCheck, Cpu } from 'lucide-react';
+
+export const Login: React.FC = () => {
+  const navigate = useNavigate();
+  const { login } = useAuth();
+
+  const [email, setEmail] = useState<string>('admin@safety.ai');
+  const [password, setPassword] = useState<string>('password123');
+  const [error, setError] = useState<string>('');
+  const [submitting, setSubmitting] = useState<boolean>(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    // Form Validation
+    if (!email.trim() || !password.trim()) {
+      setError('Both email and password fields are required.');
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await login(email, password);
+      navigate('/dashboard');
+    } catch (err: any) {
+      setError(err.message || 'Failed to authenticate. Please check credentials.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0F172A] flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Background Ambient Glow */}
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-cyan-600/10 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute bottom-10 right-10 w-96 h-96 bg-blue-600/10 rounded-full blur-[120px] pointer-events-none" />
+
+      <div className="w-full max-w-md z-10">
+        {/* Logo Banner */}
+        <div className="text-center mb-8">
+          <div className="inline-flex p-3.5 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-2xl shadow-xl shadow-cyan-500/20 text-white mb-4">
+            <HardHat className="w-10 h-10" />
+          </div>
+          <h1 className="text-3xl font-extrabold text-slate-100 tracking-tight font-outfit">
+            SafeSite<span className="text-cyan-400">.AI</span>
+          </h1>
+          <p className="text-xs text-slate-400 font-medium uppercase tracking-widest mt-1">
+            Autonomous Construction Safety Auditor
+          </p>
+        </div>
+
+        {/* Card Form */}
+        <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-8 shadow-2xl backdrop-blur-xl">
+          <div className="mb-6">
+            <h2 className="text-xl font-bold text-slate-100">Officer Sign In</h2>
+            <p className="text-xs text-slate-400 mt-1">
+              Enter your officer credentials to access site monitoring.
+            </p>
+          </div>
+
+          {error && (
+            <div className="mb-6 p-3.5 rounded-xl bg-rose-950/50 border border-rose-800/80 flex items-center gap-2.5 text-rose-300 text-xs">
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Email Field */}
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@safety.ai"
+                  className="w-full pl-10 pr-4 py-2.5 text-xs bg-slate-800/80 text-slate-100 placeholder-slate-500 rounded-xl border border-slate-700/80 focus:outline-none focus:border-cyan-500 transition-colors"
+                />
+              </div>
+            </div>
+
+            {/* Password Field */}
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                  className="w-full pl-10 pr-4 py-2.5 text-xs bg-slate-800/80 text-slate-100 placeholder-slate-500 rounded-xl border border-slate-700/80 focus:outline-none focus:border-cyan-500 transition-colors"
+                />
+              </div>
+            </div>
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full mt-2 py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/25 transition-all duration-200 disabled:opacity-50"
+            >
+              {submitting ? (
+                <span>Authenticating...</span>
+              ) : (
+                <>
+                  <span>Access Dashboard</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
+          </form>
+
+          {/* Quick Mock Credentials Tip */}
+          <div className="mt-6 pt-4 border-t border-slate-800 text-center">
+            <div className="inline-flex items-center gap-1.5 text-[11px] text-slate-400 bg-slate-800/40 px-3 py-1 rounded-full border border-slate-700/40">
+              <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Mock Auth: admin@safety.ai / password123</span>
+            </div>
+          </div>
+        </div>
+
+        {/* System Footer Info */}
+        <p className="text-[11px] text-slate-500 text-center mt-6 flex items-center justify-center gap-1.5">
+          <Cpu className="w-3.5 h-3.5" /> Phase 1 Production Scaffold â€” YOLOv8 Ready Architecture
+        </p>
+      </div>
+    </div>
+  );
+};
+
+===== App.tsx =====
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { ProtectedRoute } from './components/ProtectedRoute/ProtectedRoute';
+
+import { Login } from './pages/Login/Login';
+import { Dashboard } from './pages/Dashboard/Dashboard';
+import { LiveMonitoring } from './pages/LiveMonitoring/LiveMonitoring';
+import { Violations } from './pages/Violations/Violations';
+import { Workers } from './pages/Workers/Workers';
+import { Alerts } from './pages/Alerts/Alerts';
+import { Analytics } from './pages/Analytics/Analytics';
+import { Reports } from './pages/Reports/Reports';
+
+export const App: React.FC = () => {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          {/* Public Route */}
+          <Route path="/login" element={<Login />} />
+
+          {/* Protected Routes Wrapper */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/live" element={<LiveMonitoring />} />
+            <Route path="/violations" element={<Violations />} />
+            <Route path="/workers" element={<Workers />} />
+            <Route path="/alerts" element={<Alerts />} />
+            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/reports" element={<Reports />} />
+          </Route>
+
+          {/* Fallback Redirects */}
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+};
+
+export default App;
+
+===== components\Sidebar\Sidebar.tsx =====
+import React from 'react';
+import { NavLink } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  Video,
+  AlertOctagon,
+  Users,
+  Bell,
+  BarChart3,
+  FileText,
+  ShieldCheck,
+  LogOut,
+  HardHat
+} from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+
+export const Sidebar: React.FC = () => {
+  const { logout, user } = useAuth();
+
+  const navItems = [
+    { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+    { label: 'Live Monitoring', path: '/live', icon: Video },
+    { label: 'Violations', path: '/violations', icon: AlertOctagon },
+    { label: 'Workers', path: '/workers', icon: Users },
+    { label: 'Alerts', path: '/alerts', icon: Bell },
+    { label: 'Analytics', path: '/analytics', icon: BarChart3 },
+    { label: 'Reports', path: '/reports', icon: FileText },
+  ];
+
+  return (
+    <aside className="w-64 bg-slate-900 border-r border-slate-800 flex flex-col h-screen sticky top-0 shrink-0 select-none z-30">
+      {/* Brand Header */}
+      <div className="h-16 flex items-center gap-3 px-6 border-b border-slate-800 bg-slate-900/60">
+        <div className="p-2 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl shadow-lg shadow-cyan-500/20 text-white">
+          <HardHat className="w-6 h-6" />
+        </div>
+        <div>
+          <h1 className="font-extrabold tracking-tight text-slate-100 text-lg leading-none font-outfit">
+            SafeSite<span className="text-cyan-400">.AI</span>
+          </h1>
+          <p className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mt-0.5">
+            Safety Auditor
+          </p>
+        </div>
+      </div>
+
+      {/* Navigation Links */}
+      <nav className="flex-1 py-6 px-3 space-y-1 overflow-y-auto">
+        <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          Core Audit Menu
+        </div>
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 group ${
+                  isActive
+                    ? 'bg-gradient-to-r from-cyan-500/15 to-blue-500/10 text-cyan-400 border border-cyan-500/30 shadow-md shadow-cyan-950/40'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                }`
+              }
+            >
+              <Icon className="w-5 h-5 transition-transform group-hover:scale-110" />
+              <span>{item.label}</span>
+            </NavLink>
+          );
+        })}
+      </nav>
+
+      {/* User Info & Logout Footer */}
+      <div className="p-4 border-t border-slate-800 bg-slate-900/40">
+        <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/40 border border-slate-700/40 mb-2">
+          <div className="flex items-center gap-2.5 overflow-hidden">
+            <div className="w-8 h-8 rounded-full bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center font-bold text-cyan-400 text-xs shrink-0">
+              {user?.name.slice(0, 2).toUpperCase() || 'SO'}
+            </div>
+            <div className="truncate">
+              <p className="text-xs font-semibold text-slate-200 truncate">{user?.name || 'Safety Officer'}</p>
+              <p className="text-[10px] text-slate-400 truncate">{user?.email || 'admin@safety.ai'}</p>
+            </div>
+          </div>
+        </div>
+
+        <button
+          onClick={logout}
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-rose-400 hover:text-rose-300 bg-rose-950/30 hover:bg-rose-900/40 border border-rose-900/50 rounded-xl transition-colors"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          Sign Out (Mock)
+        </button>
+      </div>
+    </aside>
+  );
+};
+
+===== pages\Workers\Workers.tsx =====
+import React, { useEffect, useState } from 'react';
+import { Navbar } from '../../components/Navbar/Navbar';
+import { LoadingSpinner } from '../../components/Common/LoadingSpinner';
+import { ErrorAlert } from '../../components/Common/ErrorAlert';
+import { EmptyState } from '../../components/Common/EmptyState';
+import * as api from '../../services/api';
+import { Worker, WorkerStatus } from '../../types';
+import { Users, Search, ShieldCheck, ShieldAlert, CheckCircle2, XCircle, Clock } from 'lucide-react';
+
+export const Workers: React.FC = () => {
+  const [workers, setWorkers] = useState<Worker[]>([]);
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchWorkers = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await api.getWorkers();
+      setWorkers(data);
+    } catch (err: any) {
+      setError(err.message || 'Failed to load worker safety roster.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchWorkers();
+  }, []);
+
+  const getStatusBadge = (status: WorkerStatus) => {
+    switch (status) {
+      case 'SAFE':
+        return <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">COMPLIANT</span>;
+      case 'VIOLATION':
+        return <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/40">VIOLATION ACTIVE</span>;
+      default:
+        return <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40">AT RISK</span>;
+    }
+  };
+
+  const filteredWorkers = workers.filter((w) => {
+    const matchesSearch =
+      w.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      w.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      w.role.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      w.assignedZone.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const matchesStatus = statusFilter === 'ALL' || w.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  return (
+    <div className="min-h-screen bg-[#0F172A] pb-12">
+      <Navbar title="Worker Safety Roster" subtitle="Individual Compliance Scores & PPE Status History" />
+
+      <div className="p-8 space-y-6 max-w-7xl mx-auto">
+        {error && <ErrorAlert message={error} onRetry={fetchWorkers} />}
+
+        {loading ? (
+          <LoadingSpinner message="Auditing active worker compliance profiles..." size="lg" />
+        ) : (
+          <>
+            {/* Search & Filter Header */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl">
+              <div className="relative w-full sm:w-80">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search by worker name, ID, or trade..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 text-xs bg-slate-800/80 text-slate-100 placeholder-slate-500 rounded-xl border border-slate-700 focus:outline-none focus:border-cyan-500"
+                />
+              </div>
+
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <span className="text-xs text-slate-400 font-medium">Compliance Filter:</span>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="px-3.5 py-2 text-xs bg-slate-800 text-slate-200 rounded-xl border border-slate-700 focus:outline-none focus:border-cyan-500"
+                >
+                  <option value="ALL">All Workers ({workers.length})</option>
+                  <option value="SAFE">Compliant Only</option>
+                  <option value="AT_RISK">At Risk</option>
+                  <option value="VIOLATION">Violation Active</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Workers Grid */}
+            {filteredWorkers.length === 0 ? (
+              <EmptyState
+                title="No Workers Found"
+                description="No personnel match the specified search or compliance status filter criteria."
+              />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredWorkers.map((worker) => (
+                  <div
+                    key={worker.id}
+                    className="p-6 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-slate-700 transition-all duration-300 shadow-xl flex flex-col justify-between"
+                  >
+                    <div>
+                      {/* Top Header Card */}
+                      <div className="flex items-start justify-between gap-3 mb-4">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={worker.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'}
+                            alt={worker.name}
+                            className="w-12 h-12 rounded-xl object-cover border border-slate-700"
+                          />
+                          <div>
+                            <h3 className="text-base font-bold text-slate-100 font-outfit">{worker.name}</h3>
+                            <p className="text-xs text-slate-400 font-medium">{worker.role}</p>
+                            <p className="text-[10px] text-slate-500 font-mono mt-0.5">{worker.id}</p>
+                          </div>
+                        </div>
+
+                        {getStatusBadge(worker.status)}
+                      </div>
+
+                      {/* Safety Score Meter */}
+                      <div className="space-y-1.5 mb-4">
+                        <div className="flex justify-between text-xs font-semibold">
+                          <span className="text-slate-400">Safety Compliance Score</span>
+                          <span className={worker.safetyScore >= 80 ? 'text-emerald-400' : worker.safetyScore >= 70 ? 'text-amber-400' : 'text-rose-400'}>
+                            {worker.safetyScore}%
+                          </span>
+                        </div>
+                        <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                          <div
+                            style={{ width: `${worker.safetyScore}%` }}
+                            className={`h-full rounded-full transition-all duration-500 ${
+                              worker.safetyScore >= 80
+                                ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+                                : worker.safetyScore >= 70
+                                ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
+                                : 'bg-gradient-to-r from-rose-600 to-red-500'
+                            }`}
+                          />
+                        </div>
+                      </div>
+
+                      {/* PPE Detection Indicators */}
+                      <div className="grid grid-cols-2 gap-2 mb-4">
+                        <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+                          <span className="text-slate-400 text-[11px]">Helmet:</span>
+                          {worker.hasHelmet ? (
+                            <span className="text-emerald-400 font-bold flex items-center gap-1">
+                              <CheckCircle2 className="w-3.5 h-3.5" /> ðŸŸ¢ YES
+                            </span>
+                          ) : (
+                            <span className="text-rose-400 font-bold flex items-center gap-1">
+                              <XCircle className="w-3.5 h-3.5" /> ðŸ”´ NO
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+                          <span className="text-slate-400 text-[11px]">Vest:</span>
+                          {worker.hasVest ? (
+                            <span className="text-emerald-400 font-bold flex items-center gap-1">
+                              <CheckCircle2 className="w-3.5 h-3.5" /> ðŸŸ¢ YES
+                            </span>
+                          ) : (
+                            <span className="text-rose-400 font-bold flex items-center gap-1">
+                              <XCircle className="w-3.5 h-3.5" /> ðŸ”´ NO
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Card Footer */}
+                    <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-3 h-3 text-slate-500" /> {worker.lastDetectedTime}
+                      </span>
+                      <span className="font-semibold text-slate-300">
+                        {worker.violationCount} Violations Logged
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
+===== services\api.ts =====
+import axios from 'axios';
+import {
+  User,
+  Worker,
+  Violation,
+  AlertItem,
+  CameraFeedInfo,
+  AnalyticsOverview,
+  SafetyReport,
+  DetectionEvent,
+  RiskLevel,
+  ViolationStatus
+} from '../types';
+
+import {
+  MOCK_USER,
+  MOCK_WORKERS,
+  MOCK_VIOLATIONS,
+  MOCK_ALERTS,
+  MOCK_CAMERAS,
+  MOCK_ANALYTICS,
+  MOCK_REPORTS,
+  MOCK_DETECTION_EVENT
+} from './mockData';
+
+// SWAP BOUNDARY SEAM:
+// Set USE_MOCK_DATA to false when Flask backend is ready in Phase 2.
+// Call sites across all React components will remain 100% unchanged!
+export const USE_MOCK_DATA = true;
+
+// Axios HTTP Client instance configured for future Flask backend API endpoints
+export const httpClient = axios.create({
+  baseURL: (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:5000/api/v1',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  timeout: 10000,
+});
+
+// Helper for simulated network delay in Phase 1 mock mode
+const simulateLatency = <T>(data: T, delayMs: number = 300): Promise<T> => {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      resolve(JSON.parse(JSON.stringify(data)));
+    }, delayMs);
+  });
+};
+
+// ==========================================
+// 1. AUTHENTICATION SERVICE
+// ==========================================
+export const login = async (credentials: { email: string; password: string }): Promise<{ user: User; token: string }> => {
+  if (!USE_MOCK_DATA) {
+    const res = await httpClient.post('/auth/login', credentials);
+    return res.data;
+  }
+  
+  if (credentials.email && credentials.password.length >= 6) {
+    return simulateLatency({
+      user: { ...MOCK_USER, email: credentials.email },
+      token: MOCK_USER.token || 'mock-jwt-token-xyz-123456789',
+    }, 500);
+  }
+  throw new Error('Invalid email or password credentials provided.');
+};
+
+// ==========================================
+// 2. DASHBOARD & ANALYTICS SERVICE
+// ==========================================
+export const getDashboardStats = async (): Promise<AnalyticsOverview> => {
+  try {
+    const res = await httpClient.get('/analytics/overview');
+    return res.data;
+  } catch (err) {
+    console.error('Failed to fetch live dashboard stats, falling back to mock data:', err);
+    return simulateLatency(MOCK_ANALYTICS);
+  }
+};
+
+export const getAnalyticsData = async (): Promise<AnalyticsOverview> => {
+  try {
+    const res = await httpClient.get('/analytics/overview');
+    return res.data;
+  } catch (err) {
+    console.error('Failed to fetch live analytics data, falling back to mock data:', err);
+    return simulateLatency(MOCK_ANALYTICS);
+  }
+};
+// ==========================================
+// 3. CAMERAS & LIVE MONITORING SERVICE
+// ==========================================
+export const getCameras = async (): Promise<CameraFeedInfo[]> => {
+  // Live backend first (the real webcam); sample cameras only if the backend is not reachable.
+  try {
+    const res = await httpClient.get('/cameras');
+    return res.data;
+  } catch (err) {
+    console.error('Failed to fetch live cameras, falling back to mock data:', err);
+    return simulateLatency(MOCK_CAMERAS);
+  }
+};
+
+export const getLiveDetections = async (cameraId: string): Promise<DetectionEvent> => {
+  try {
+    const res = await httpClient.get(`/cameras/${cameraId}/detections`);
+    return res.data;
+  } catch (err) {
+    console.error('Failed to fetch live detections, falling back to mock data:', err);
+    const event = { ...MOCK_DETECTION_EVENT, cameraId };
+    return simulateLatency(event, 150);
+  }
+};
+
+// ==========================================
+// 4. WORKERS SERVICE
+// ==========================================
+export const getWorkers = async (): Promise<Worker[]> => {
+  // Live backend call â€” bypasses USE_MOCK_DATA, same pattern as getViolations()
+  try {
+    const res = await httpClient.get('/workers');
+    return res.data;
+  } catch (err) {
+    console.error('Failed to fetch live workers, falling back to mock data:', err);
+    return simulateLatency(MOCK_WORKERS);
+  }
+};
+export const getWorkerById = async (workerId: string): Promise<Worker | undefined> => {
+  if (!USE_MOCK_DATA) {
+    const res = await httpClient.get(`/workers/${workerId}`);
+    return res.data;
+  }
+  const worker = MOCK_WORKERS.find(w => w.id === workerId);
+  return simulateLatency(worker);
+};
+
+// ==========================================
+// 5. VIOLATIONS SERVICE
+// ==========================================
+export const getViolations = async (filters?: { riskLevel?: RiskLevel; status?: ViolationStatus }): Promise<Violation[]> => {
+  // Live backend call â€” bypasses USE_MOCK_DATA so violations are real
+  // while the rest of the app (login, dashboard, etc.) stays on mock data.
+  try {
+    const res = await httpClient.get('/violations', { params: filters });
+    return res.data;
+  } catch (err) {
+    console.error('Failed to fetch live violations, falling back to mock data:', err);
+    let results = [...MOCK_VIOLATIONS];
+    if (filters?.riskLevel) {
+      results = results.filter(v => v.riskLevel === filters.riskLevel);
+    }
+    if (filters?.status) {
+      results = results.filter(v => v.status === filters.status);
+    }
+    return simulateLatency(results);
+  }
+};
+// ==========================================
+// 6. ALERTS SERVICE
+// (live backend first: alerts = HIGH/CRITICAL violations; mock fallback if backend is down)
+// ==========================================
+export const getAlerts = async (): Promise<AlertItem[]> => {
+  try {
+    const res = await httpClient.get('/alerts');
+    return res.data;
+  } catch (err) {
+    console.error('Failed to fetch live alerts, falling back to mock data:', err);
+    return simulateLatency(MOCK_ALERTS);
+  }
+};
+
+export const resolveAlert = async (alertId: string): Promise<AlertItem> => {
+  try {
+    const res = await httpClient.put(`/alerts/${alertId}/resolve`);
+    return res.data;
+  } catch (err) {
+    console.error('Failed to resolve alert on live backend, falling back to mock behaviour:', err);
+    const alert = MOCK_ALERTS.find(a => a.id === alertId);
+    if (alert) {
+      alert.isResolved = true;
+      return simulateLatency({ ...alert, isResolved: true });
+    }
+    throw new Error(`Alert with ID ${alertId} not found.`);
+  }
+};
+
+// ==========================================
+// 7. REPORTS SERVICE
+// (live backend first; mock fallback if backend is down)
+// ==========================================
+export const getReports = async (): Promise<SafetyReport[]> => {
+  try {
+    const res = await httpClient.get('/reports');
+    return res.data;
+  } catch (err) {
+    console.error('Failed to fetch live reports, falling back to mock data:', err);
+    return simulateLatency(MOCK_REPORTS);
+  }
+};
+
+export const generateReport = async (siteName: string): Promise<SafetyReport> => {
+  try {
+    const res = await httpClient.post('/reports/generate', { siteName });
+    return res.data;
+  } catch (err) {
+    console.error('Failed to generate report on live backend, falling back to mock report:', err);
+    const newReport: SafetyReport = {
+      id: `RPT-${Date.now().toString().slice(-6)}`,
+      generatedAt: new Date().toISOString().replace('T', ' ').slice(0, 19),
+      siteName: siteName || 'Metropolis North Tower Site',
+      dateRange: 'Current Month to Date',
+      totalWorkersAudited: 38,
+      totalViolations: 14,
+      resolvedViolations: 10,
+      siteSafetyScore: 84.5,
+      criticalIncidents: 2,
+      topViolations: [
+        { type: 'No Helmet Detected', count: 6 },
+        { type: 'No Safety Vest', count: 4 },
+        { type: 'Restricted Zone Ingress', count: 3 },
+        { type: 'Hazard Proximity', count: 1 }
+      ]
+    };
+    return simulateLatency(newReport, 800);
+  }
+};
+
+===== types\index.ts =====
+export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+
+export type ViolationType = 
+  | 'NO_HELMET' 
+  | 'NO_VEST' 
+  | 'RESTRICTED_ZONE' 
+  | 'HAZARD_PROXIMITY' 
+  | 'UNAUTHORIZED_ACCESS';
+
+export type ViolationStatus = 'OPEN' | 'UNDER_REVIEW' | 'RESOLVED';
+
+export type WorkerStatus = 'SAFE' | 'AT_RISK' | 'VIOLATION';
+
+export interface Worker {
+  id: string;
+  name: string;
+  role: string;
+  avatarUrl?: string;
+  status: WorkerStatus;
+  safetyScore: number; // 0 - 100
+  violationCount: number;
+  lastDetectedTime: string;
+  hasHelmet: boolean;
+  hasVest: boolean;
+  assignedZone: string;
+}
+
+export interface BoundingBox {
+  x: number; // percentage (0-100)
+  y: number; // percentage (0-100)
+  width: number;
+  height: number;
+  label: string;
+  confidence: number;
+  color: 'green' | 'red' | 'amber' | 'cyan';
+}
+
+export interface DetectionEvent {
+  id: string;
+  cameraId: string;
+  cameraName: string;
+  timestamp: string;
+  workerId?: string;
+  workerName?: string;
+  hasHelmet: boolean;
+  hasVest: boolean;
+  inRestrictedZone: boolean;
+  riskLevel: RiskLevel;
+  boundingBoxes: BoundingBox[];
+}
+
+export interface Violation {
+  id: string;
+  timestamp: string;
+  workerId: string;
+  workerName: string;
+  violationType: ViolationType;
+  riskLevel: RiskLevel;
+  status: ViolationStatus;
+  location: string;
+  cameraId: string;
+  evidenceImageUrl: string;
+  notes?: string;
+  /** Model confidence that a person was detected in the frame (0 to 1). Missing on older entries. */
+  confidence?: number | null;
+}
+
+export interface AlertItem {
+  id: string;
+  timestamp: string;
+  workerId: string;
+  workerName: string;
+  title: string;
+  description: string;
+  riskLevel: RiskLevel;
+  cameraId: string;
+  location: string;
+  isResolved: boolean;
+}
+
+export interface CameraFeedInfo {
+  id: string;
+  name: string;
+  location: string;
+  status: 'ONLINE' | 'OFFLINE' | 'MAINTENANCE';
+  streamPlaceholderUrl: string;
+  activeWorkersCount: number;
+  currentRiskLevel: RiskLevel;
+}
+
+export interface AnalyticsOverview {
+  totalWorkers: number;
+  safeWorkers: number;
+  totalViolationsToday: number;
+  criticalAlertsCount: number;
+  siteSafetyScore: number; // 0-100
+  violationsPerDay: { date: string; count: number; criticalCount: number }[];
+  violationsByType: { type: string; count: number }[];
+  riskDistribution: { risk: RiskLevel; count: number; percentage: number }[];
+  zoneOverview: { zoneName: string; activeWorkers: number; violationCount: number; riskLevel: RiskLevel }[];
+}
+
+export interface SafetyReport {
+  id: string;
+  generatedAt: string;
+  siteName: string;
+  dateRange: string;
+  totalWorkersAudited: number;
+  totalViolations: number;
+  resolvedViolations: number;
+  siteSafetyScore: number;
+  criticalIncidents: number;
+  topViolations: { type: string; count: number }[];
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: 'SAFETY_OFFICER' | 'SITE_MANAGER' | 'ADMIN';
+  token?: string;
+}
+
