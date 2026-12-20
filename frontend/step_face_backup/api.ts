@@ -1,0 +1,307 @@
+import axios from 'axios';
+import {
+  User,
+  Worker,
+  Violation,
+  AlertItem,
+  CameraFeedInfo,
+  AnalyticsOverview,
+  SafetyReport,
+  DetectionEvent,
+  RiskLevel,
+  ViolationStatus
+} from '../types';
+
+import {
+  MOCK_WORKERS,
+  MOCK_VIOLATIONS,
+  MOCK_ALERTS,
+  MOCK_CAMERAS,
+  MOCK_ANALYTICS,
+  MOCK_REPORTS,
+  MOCK_DETECTION_EVENT
+} from './mockData';
+
+// Authentication and application data now use the Flask backend.
+// Keep mock fixtures available as fallbacks for non-auth network failures during development.
+export const USE_MOCK_DATA = false;
+
+// Axios HTTP Client instance configured for future Flask backend API endpoints
+export const httpClient = axios.create({
+  baseURL: (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:5000/api/v1',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  timeout: 10000,
+});
+
+// Attach the current session token to every protected backend request.
+httpClient.interceptors.request.use((config) => {
+  const token = localStorage.getItem('safesite_auth_token');
+  if (token) {
+    config.headers.set('Authorization', `Bearer ${token}`);
+  }
+  return config;
+});
+
+// An expired or invalid token must never silently fall back to mock data.
+httpClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      const requestUrl = String(error.config?.url || '');
+      if (!requestUrl.endsWith('/auth/login')) {
+        localStorage.removeItem('safesite_auth_token');
+        localStorage.removeItem('safesite_auth_user');
+        if (window.location.pathname !== '/login') {
+          window.location.assign('/login');
+        }
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
+const propagateAuthorizationFailure = (error: unknown): void => {
+  if (axios.isAxiosError(error) && (error.response?.status === 401 || error.response?.status === 403)) {
+    throw error;
+  }
+};
+
+// Helper for simulated network delay used only for non-auth fallback fixtures.
+const simulateLatency = <T>(data: T, delayMs: number = 300): Promise<T> => {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      resolve(JSON.parse(JSON.stringify(data)));
+    }, delayMs);
+  });
+};
+
+// ==========================================
+// 1. AUTHENTICATION SERVICE
+// ==========================================
+export interface LoginResponse {
+  user: User;
+  token: string;
+  tokenType: 'Bearer';
+  expiresIn: number;
+}
+
+export const login = async (credentials: { email: string; password: string }): Promise<LoginResponse> => {
+  const res = await httpClient.post<LoginResponse>('/auth/login', credentials);
+  return res.data;
+};
+
+export const getCurrentUser = async (): Promise<User> => {
+  // The backend returns the user object itself; older versions wrapped it as { user }. Accept both.
+  const res = await httpClient.get<User & { user?: User }>('/auth/me');
+  return res.data.user ?? res.data;
+};
+
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
+  role: 'USER' | 'ADMIN';
+  adminCode?: string;
+  photo: File;
+}
+
+export const register = async (input: RegisterInput): Promise<LoginResponse> => {
+  const form = new FormData();
+  form.append('name', input.name);
+  form.append('email', input.email);
+  form.append('password', input.password);
+  form.append('role', input.role);
+  if (input.adminCode) form.append('adminCode', input.adminCode);
+  form.append('photo', input.photo);
+  const res = await httpClient.post<LoginResponse>('/auth/register', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return res.data;
+};
+
+// ==========================================
+// 2. DASHBOARD & ANALYTICS SERVICE
+// ==========================================
+export const getDashboardStats = async (): Promise<AnalyticsOverview> => {
+  try {
+    const res = await httpClient.get('/analytics/overview');
+    return res.data;
+  } catch (err) {
+    propagateAuthorizationFailure(err);
+    console.error('Failed to fetch live dashboard stats, falling back to mock data:', err);
+    return simulateLatency(MOCK_ANALYTICS);
+  }
+};
+
+export const getAnalyticsData = async (): Promise<AnalyticsOverview> => {
+  try {
+    const res = await httpClient.get('/analytics/overview');
+    return res.data;
+  } catch (err) {
+    propagateAuthorizationFailure(err);
+    console.error('Failed to fetch live analytics data, falling back to mock data:', err);
+    return simulateLatency(MOCK_ANALYTICS);
+  }
+};
+// ==========================================
+// 3. CAMERAS & LIVE MONITORING SERVICE
+// ==========================================
+export const getCameras = async (): Promise<CameraFeedInfo[]> => {
+  // Live backend first (the real webcam); sample cameras only if the backend is not reachable.
+  try {
+    const res = await httpClient.get('/cameras');
+    return res.data;
+  } catch (err) {
+    propagateAuthorizationFailure(err);
+    console.error('Failed to fetch live cameras, falling back to mock data:', err);
+    return simulateLatency(MOCK_CAMERAS);
+  }
+};
+
+export const getLiveDetections = async (cameraId: string): Promise<DetectionEvent> => {
+  try {
+    const res = await httpClient.get(`/cameras/${cameraId}/detections`);
+    return res.data;
+  } catch (err) {
+    propagateAuthorizationFailure(err);
+    console.error('Failed to fetch live detections, falling back to mock data:', err);
+    const event = { ...MOCK_DETECTION_EVENT, cameraId };
+    return simulateLatency(event, 150);
+  }
+};
+
+// ==========================================
+// 4. WORKERS SERVICE
+// ==========================================
+export const getWorkers = async (): Promise<Worker[]> => {
+  // Live backend call — bypasses USE_MOCK_DATA, same pattern as getViolations()
+  try {
+    const res = await httpClient.get('/workers');
+    return res.data;
+  } catch (err) {
+    propagateAuthorizationFailure(err);
+    console.error('Failed to fetch live workers, falling back to mock data:', err);
+    return simulateLatency(MOCK_WORKERS);
+  }
+};
+export const getWorkerById = async (workerId: string): Promise<Worker | undefined> => {
+  if (!USE_MOCK_DATA) {
+    const res = await httpClient.get(`/workers/${workerId}`);
+    return res.data;
+  }
+  const worker = MOCK_WORKERS.find(w => w.id === workerId);
+  return simulateLatency(worker);
+};
+
+export interface NewWorkerInput {
+  name: string;
+  role?: string;
+  assignedZone?: string;
+}
+
+export const addWorker = async (input: NewWorkerInput): Promise<{ id: string; name: string; role: string; assignedZone: string }> => {
+  const res = await httpClient.post('/workers', input);
+  return res.data;
+};
+
+export const deleteWorker = async (workerId: string): Promise<void> => {
+  await httpClient.delete(`/workers/${workerId}`);
+};
+
+// ==========================================
+// 5. VIOLATIONS SERVICE
+// ==========================================
+export const getViolations = async (filters?: { riskLevel?: RiskLevel; status?: ViolationStatus }): Promise<Violation[]> => {
+  // Live backend call — bypasses USE_MOCK_DATA so violations are real
+  // while the rest of the app (login, dashboard, etc.) stays on mock data.
+  try {
+    const res = await httpClient.get('/violations', { params: filters });
+    return res.data;
+  } catch (err) {
+    propagateAuthorizationFailure(err);
+    console.error('Failed to fetch live violations, falling back to mock data:', err);
+    let results = [...MOCK_VIOLATIONS];
+    if (filters?.riskLevel) {
+      results = results.filter(v => v.riskLevel === filters.riskLevel);
+    }
+    if (filters?.status) {
+      results = results.filter(v => v.status === filters.status);
+    }
+    return simulateLatency(results);
+  }
+};
+// ==========================================
+// 6. ALERTS SERVICE
+// (live backend first: alerts = HIGH/CRITICAL violations; mock fallback if backend is down)
+// ==========================================
+export const getAlerts = async (): Promise<AlertItem[]> => {
+  try {
+    const res = await httpClient.get('/alerts');
+    return res.data;
+  } catch (err) {
+    propagateAuthorizationFailure(err);
+    console.error('Failed to fetch live alerts, falling back to mock data:', err);
+    return simulateLatency(MOCK_ALERTS);
+  }
+};
+
+export const resolveAlert = async (alertId: string): Promise<AlertItem> => {
+  try {
+    const res = await httpClient.put(`/alerts/${alertId}/resolve`);
+    return res.data;
+  } catch (err) {
+    propagateAuthorizationFailure(err);
+    console.error('Failed to resolve alert on live backend, falling back to mock behaviour:', err);
+    const alert = MOCK_ALERTS.find(a => a.id === alertId);
+    if (alert) {
+      alert.isResolved = true;
+      return simulateLatency({ ...alert, isResolved: true });
+    }
+    throw new Error(`Alert with ID ${alertId} not found.`);
+  }
+};
+
+// ==========================================
+// 7. REPORTS SERVICE
+// (live backend first; mock fallback if backend is down)
+// ==========================================
+export const getReports = async (): Promise<SafetyReport[]> => {
+  try {
+    const res = await httpClient.get('/reports');
+    return res.data;
+  } catch (err) {
+    propagateAuthorizationFailure(err);
+    console.error('Failed to fetch live reports, falling back to mock data:', err);
+    return simulateLatency(MOCK_REPORTS);
+  }
+};
+
+export const generateReport = async (siteName: string): Promise<SafetyReport> => {
+  try {
+    const res = await httpClient.post('/reports/generate', { siteName });
+    return res.data;
+  } catch (err) {
+    propagateAuthorizationFailure(err);
+    console.error('Failed to generate report on live backend, falling back to mock report:', err);
+    const newReport: SafetyReport = {
+      id: `RPT-${Date.now().toString().slice(-6)}`,
+      generatedAt: new Date().toISOString().replace('T', ' ').slice(0, 19),
+      siteName: siteName || 'Metropolis North Tower Site',
+      dateRange: 'Current Month to Date',
+      totalWorkersAudited: 38,
+      totalViolations: 14,
+      resolvedViolations: 10,
+      siteSafetyScore: 84.5,
+      criticalIncidents: 2,
+      topViolations: [
+        { type: 'No Helmet Detected', count: 6 },
+        { type: 'No Safety Vest', count: 4 },
+        { type: 'Restricted Zone Ingress', count: 3 },
+        { type: 'Hazard Proximity', count: 1 }
+      ]
+    };
+    return simulateLatency(newReport, 800);
+  }
+};
